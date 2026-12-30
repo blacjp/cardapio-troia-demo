@@ -1,5 +1,5 @@
 // Busca tolerante a acento e erro de digitação.
-import { norm } from './comum.js?v=202612291647';
+import { norm } from './comum.js?v=202612301732';
 const SINONIMOS = { refri: 'refrigerante', breja: 'cerveja', cerva: 'cerveja', gelada: 'cerveja', coca: 'coca cola', barrigudinha: 'litrinho', chips: 'salgadinho', bala: 'doce', chocolate: 'chocolate', pinga: 'cachaca', guarana: 'guarana', latinha: 'lata', whiskey: 'whisky', uisque: 'whisky', wisky: 'whisky', vodca: 'vodka' };
 export function distancia(a, b, max) {
   if (Math.abs(a.length - b.length) > max) return max + 1;

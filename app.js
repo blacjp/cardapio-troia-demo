@@ -1,7 +1,7 @@
-import { $, $$, esc, reais, hora, fone, api, aoVivo, toast, Falha } from './comum.js?v=202612291647';
-import { arte } from './arte.js?v=202612291647';
-import { criarBusca } from './busca.js?v=202612291647';
-import { icone, luz, RECORTES } from './icones.js?v=202612291647';
+import { $, $$, esc, reais, hora, fone, api, aoVivo, toast, Falha } from './comum.js?v=202612301732';
+import { arte } from './arte.js?v=202612301732';
+import { criarBusca } from './busca.js?v=202612301732';
+import { icone, luz, RECORTES } from './icones.js?v=202612301732';
 $('#defs').innerHTML = RECORTES;
 
 // ---------- Estado ----------
@@ -65,6 +65,11 @@ function card(p) {
   const linha = p.itens ? `Vem com ${p.itens.length} itens` : p.abre ? [p.obs, `${p.vars.length} opções`].filter(Boolean).join(' · ') : e ? `${p.vars[0].rotulo} · ${e.pack.rotulo.toLowerCase()} ${reais(e.pack.preco)}` : p.vars.length > 1 ? p.vars.map((v) => v.rotulo).join(' · ') : [p.vars[0].rotulo === 'Unidade' ? '' : p.vars[0].rotulo, p.obs].filter(Boolean).join(' · ') || 'Unidade';
   return `<article class="card${falta.has(p.id) ? ' esgotado' : ''}" data-id="${esc(p.id)}" style="${luz(p.sec)}"><button class="abre" data-abrir="${esc(p.id)}"><span class="tela">${arte(p)}${p.casco ? '<span class="selo casco">Troca de casco</span>' : desconto(p.vars[0]) ? `<span class="selo oferta">-${desconto(p.vars[0])}%</span>` : e ? `<span class="selo">Caixa poupa ${reais(e.poupa).replace(',00', '')}</span>` : ''}</span><span class="rot"><b>${esc(p.nome)}</b><small>${esc(linha)}</small>${p.itens ? `<span class="vem">${p.itens.map((x) => `<span>${esc(x)}</span>`).join('')}</span>` : ''}</span></button><div class="pe">${peCard(p)}</div></article>`;
 }
+// Mais vendidos: mesma lista e ordem do cardápio da loja. Pode apontar para a caixa, e não só para a unidade.
+function vendido(k) {
+  const { p, v } = porVar.get(k.vars[0]), fora = falta.has(p.id), off = desconto(v);
+  return `<article class="vend${fora ? ' esgotado' : ''}"><button class="abre" data-ver="${esc(k.id)}"><span class="rot"><b>${esc(k.nome)}</b>${k.texto ? `<small>${esc(k.texto)}</small>` : ''}<span class="preco">${fora ? 'Em falta' : reais(v.preco)}</span>${off ? `<span class="off"><i>-${off}%</i> <s>${reais(v.de)}</s></span>` : ''}</span><span class="foto">${arte(p)}</span></button>${fora ? '' : `<button class="pega" data-kit="${esc(k.id)}" aria-label="${escolhe(p) ? 'Escolher opção de' : 'Adicionar'} ${esc(k.nome)}">+</button>`}</article>`;
+}
 function atualizarCards() {
   if (!C) return;
   for (const c of $$('.card')) {
@@ -83,10 +88,11 @@ function pintarCasa() {
   $('#chips').hidden = false;
   const repetir = ultimo?.itens?.filter((i) => porVar.has(i.v)) || [];
   $('#casa').innerHTML = `${repetir.length ? `<button class="de-novo" data-repetir><span><b>Pedir de novo</b><small>${esc(repetir.map((i) => `${i.q}x ${produtoDe(i.v).nome}`).join(', '))}</small></span><i class="pri sm" style="font-style:normal">Repetir</i></button>` : ''}
-    <section class="ocasioes"><h2>Destaques da semana</h2><div class="kits">${C.kits.map((k) => `<article class="kit" data-ocasiao="${esc(k.id)}"><div class="cena">${desconto(porVar.get(k.vars[0]).v) ? `<span class="selo oferta">-${desconto(porVar.get(k.vars[0]).v)}%</span>` : ''}${arte(produtoDe(k.vars[0]))}</div><h3>${esc(k.nome)}</h3><p>${esc(k.texto)}</p><footer><b>${antes(porVar.get(k.vars[0]).v)}${reais(precoDe(k.vars[0]))}</b><button class="pri sm" data-kit="${k.id}">${escolhe(produtoDe(k.vars[0])) ? 'Escolher sabor' : 'Adicionar à sacola'}</button></footer></article>`).join('')}</div></section>
+    <section class="copo" id="copo" aria-live="polite">${COPO}<div><h2></h2><p></p></div></section>
+    <section class="ocasioes"><h2>Mais vendidos</h2><div class="vendidos">${C.kits.map(vendido).join('')}</div></section>
     ${C.secoes.map((s) => `<section class="movel" id="s-${s.id}" data-sec="${s.id}" style="${luz(s.id)}"><h2>${icone(s.id)}<span>${esc(s.nome)}</span></h2>${s.id === 'litrinho' ? '<p class="nota">Garrafas retornáveis: tenha os cascos vazios para trocar.</p>' : ''}<div class="grade">${C.produtos.filter((p) => p.sec === s.id).map(card).join('')}</div></section>`).join('')}
-    <p class="fim-pagina">Demonstração. Produtos, preços e fotos do cardápio da loja em 29/12/2026.<br>Venda de bebida alcoólica proibida para menores de 18 anos.</p>`;
-  observar();
+    <p class="fim-pagina">Demonstração. Produtos, preços e fotos do cardápio da loja em 30/12/2026.<br>Venda de bebida alcoólica proibida para menores de 18 anos.</p>`;
+  pintarCopo(); observar();
 }
 function pintarBusca(q) {
   $('#chips').hidden = true;
@@ -95,6 +101,10 @@ function pintarBusca(q) {
     ? `<section class="movel acesa"><h2><span>${achados.length} ${achados.length === 1 ? 'resultado' : 'resultados'}</span></h2><div class="grade">${achados.slice(0, 60).map(card).join('')}</div></section>`
     : `<div class="vazio"><h3>Não achamos “${esc(q)}”</h3><p>${achados.length ? 'Veja o que chega perto:' : 'Tente outra palavra ou veja estas opções:'}</p></div><section class="movel acesa"><div class="grade">${(achados.length ? achados : C.kits.flatMap((k) => k.vars).map(produtoDe).filter((p, i, a) => a.indexOf(p) === i)).map(card).join('')}</div></section>`;
 }
+const COPO = `<svg class="chope" viewBox="0 0 130 160" aria-hidden="true"><defs><clipPath id="dentro"><path d="M20 12h90l-11 134a8 8 0 0 1-8 7H39a8 8 0 0 1-8-7z"/></clipPath><clipPath id="selo"><circle cx="65" cy="92" r="25"/></clipPath><linearGradient id="chope" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffc62e"/><stop offset="1" stop-color="#e08a00"/></linearGradient></defs>
+<g clip-path="url(#dentro)"><path d="M0 0h130v160H0z" fill="#ffffff12"/><g class="liquido"><path d="M-60 24h250v160H-60z" fill="url(#chope)"/><g class="bolhas" fill="#fff"><circle cx="42" cy="140" r="2.500"/><circle cx="88" cy="146" r="2"/><circle cx="60" cy="150" r="3"/><circle cx="76" cy="138" r="1.800"/><circle cx="50" cy="152" r="1.800"/></g><path class="espuma" d="M-60 14q12-10 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0 25 0v18H-60z" fill="#fff8e6"/></g></g>
+<image href="./logo.png?v=202612301732" x="39" y="66" width="52" height="52" clip-path="url(#selo)"/><path d="M20 12h90l-11 134a8 8 0 0 1-8 7H39a8 8 0 0 1-8-7z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="4" stroke-linejoin="round"/><path d="m32 28 7 96" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/></svg>`;
+if (window.top !== window) document.documentElement.classList.add('moldura'); // dentro do celular da apresentação
 let obs, luzes, travaChip = 0;
 const acesas = new Set(); // cada prateleira acende uma vez só
 function observar() {
@@ -113,10 +123,22 @@ function marcarChip(id) {
   }
 }
 const NOME_ETAPA = { novo: 'Aguardando a loja confirmar', confirmado: 'Separando seu pedido', saiu: 'Saiu para entrega', pronto: 'Pronto para retirar' };
+// O copo enche conforme a sacola chega perto da entrega grátis
+let nivelAntes = null;
+function pintarCopo() {
+  const e = $('#copo'), s = subtotal(), n = Math.min(1, s / C.loja.gratis), falta = C.loja.gratis - s, ret = perfil.tipo === 'retirada';
+  if (nivelAntes !== null && nivelAntes < 1 && n === 1 && !ret) toast('Copo cheio! Sua entrega saiu grátis.');
+  nivelAntes = n;
+  if (!e) return;
+  $('h2', e).textContent = n === 1 ? 'Copo cheio!' : n ? 'Tá enchendo.' : 'Seu copo tá vazio?';
+  $('p', e).textContent = ret ? (n ? 'Você retira na loja, sem taxa.' : 'Isso é triste até pra gente.') : n === 1 ? 'Sua entrega saiu grátis.' : n ? `Faltam ${reais(falta)} para a entrega grátis.` : `Isso é triste até pra gente. Encha até ${reais(C.loja.gratis).replace(',00', '')} e a entrega é grátis.`;
+  requestAnimationFrame(() => { e.style.setProperty('--n', n); e.classList.toggle('cheio', n === 1); });
+}
 function pintarRodape() {
   if (!C) return;
+  pintarCopo();
   const n = unidades(), vivo = pedido && NOME_ETAPA[pedido.etapa], falta1 = perfil.tipo === 'retirada' ? 0 : C.loja.minimo - subtotal();
-  $('#rodape').innerHTML = `${vivo ? `<button class="andamento" data-ir="#/pedido/${esc(pedido.token)}"><i class="pulsa"></i>${pedido.troca ? 'A loja precisa de uma resposta' : vivo}<u>Ver</u></button>` : ''}${n ? `<div class="termica"><div class="dentro" aria-hidden="true">${[...new Set(sacola.map((i) => produtoDe(i.v)))].slice(-6).map(arte).join('')}</div><button class="irsacola" data-ir="#/sacola"><span>${n} ${n === 1 ? 'item' : 'itens'}${falta1 > 0 ? ` · faltam ${reais(falta1)} para entregar` : ''}<b>${reais(subtotal())}</b></span><i>Ver sacola</i><u style="width:${Math.min(100, (subtotal() / C.loja.minimo) * 100)}%"></u></button></div>` : ''}`;
+  $('#rodape').innerHTML = `${vivo ? `<button class="andamento" data-ir="#/pedido/${esc(pedido.token)}"><i class="pulsa"></i>${pedido.troca ? 'A loja precisa de uma resposta' : vivo}<u>Ver</u></button>` : ''}${n ? `<div class="termica"><div class="dentro" aria-hidden="true">${[...new Set(sacola.map((i) => produtoDe(i.v)))].slice(-6).map(arte).join('')}</div><button class="irsacola" data-ir="#/sacola"><span>${n} ${n === 1 ? 'item' : 'itens'}${falta1 > 0 ? ` · faltam ${reais(falta1)} para entregar` : perfil.tipo === 'retirada' ? '' : subtotal() < C.loja.gratis ? ` · ${reais(C.loja.gratis - subtotal())} para frete grátis` : ' · frete grátis'}<b>${reais(subtotal())}</b></span><i>Ver sacola</i><u style="width:${Math.min(100, (subtotal() / (falta1 > 0 ? C.loja.minimo : C.loja.gratis)) * 100)}%"></u></button></div>` : ''}`;
 }
 const ZAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.030-.967-.273-.099-.471-.148-.670.150-.197.297-.767.966-.940 1.164-.173.199-.347.223-.644.075-.297-.150-1.255-.463-2.390-1.475-.883-.788-1.480-1.761-1.653-2.059-.173-.297-.018-.458.130-.606.134-.133.298-.347.446-.520.149-.174.198-.298.298-.497.099-.198.050-.371-.025-.520-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.500-.669-.510-.173-.008-.371-.010-.570-.010-.198 0-.520.074-.792.372-.272.297-1.040 1.016-1.040 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.200 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.360.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.570-.347m-5.421 7.403h-.004a9.870 9.870 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.860 9.860 0 0 1-1.510-5.260c.001-5.450 4.436-9.884 9.888-9.884 2.640 0 5.122 1.030 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.450-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.050 0C5.495 0 .160 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 0 0-3.480-8.413z"/></svg>';
 const linkZap = () => `https://wa.me/55${C.loja.whatsapp}?text=${encodeURIComponent('Olá! Vim pelo cardápio digital.')}`;
@@ -144,7 +166,7 @@ function voar(origem) {
 // Contato, endereço e horários (horários copiados do cardápio atual da loja)
 function folhaInformacoes() {
   const l = C.loja, { hoje } = agoraNaLoja(), traco = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  folha(l.nome, `<img class="logo" src="./logo.png?v=202612291647" alt="" width="300" height="300">
+  folha(l.nome, `<img class="logo" src="./logo.png?v=202612301732" alt="" width="300" height="300">
     <a class="falar" href="${linkZap()}" target="_blank" rel="noopener noreferrer">${ZAP}Falar no WhatsApp</a>
     <section><h3>${traco('M12 21s7-6.200 7-11.500a7 7 0 1 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z')}Endereço</h3><p>${esc(l.endereco)}</p><a class="mapa-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.nome}, ${l.endereco}`)}" target="_blank" rel="noopener noreferrer">Ver no mapa</a></section>
     <section><h3>${traco('M3 6h11v10H3zM14 10h4l3 3v3h-7zM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z')}Entrega</h3><p>${C.loja.prazo} min · mínimo ${reais(l.minimo)}<br>Grátis a partir de ${reais(l.gratis)}</p></section>
@@ -171,6 +193,8 @@ function fecharFolha() {
   c.hidden = true; c.innerHTML = ''; document.body.classList.remove('preso'); focoAntes?.isConnected && focoAntes.focus({ preventScroll: true });
 }
 
+let jaEscolhida = null; // opção que já vem marcada ao abrir pelos mais vendidos
+function verVendido(id) { const [v] = C.kits.find((k) => k.id === id).vars; jaEscolhida = v; det = null; ir(`#/p/${produtoDe(v).id}`); }
 let det; // produto aberto: { p, v, q, tipoGelo, sabores, obs }
 function folhaProduto() {
   const { p } = det, v = p.vars.find((x) => x.id === det.v), e = economia(p), fora = falta.has(p.id);
@@ -223,19 +247,18 @@ function resumoFinal() {
 function folhaFinalizar() {
   if (!sacola.length) { history.replaceState(null, '', '#/'); return rota(); }
   const ent = perfil.tipo !== 'retirada', fora = ent && perfil.bairro === '__outro', f = C.loja.minimo - subtotal();
-  const pg = { dinheiro: 'Dinheiro', pix: 'Pix na entrega', credito: 'Crédito', debito: 'Débito' };
-  if (!ent) pg.pix = 'Pix no balcão';
+  const pg = { credito: 'Cartão de crédito', debito: 'Cartão de débito', dinheiro: 'Dinheiro', pix: 'Pix' };
   folha('Finalizar pedido', `<div class="seg" role="radiogroup" aria-label="Como receber"><label><input type="radio" name="tipo" value="entrega"${ent ? ' checked' : ''}>Entrega</label><label><input type="radio" name="tipo" value="retirada"${ent ? '' : ' checked'}>Retirar na loja</label></div>
     <div class="bloco" style="margin-top:12px"><h3>${ent ? 'Onde entregamos?' : 'Onde retirar'}</h3>${ent ? `
       ${campo('bairro', 'Bairro', 'autocomplete="address-level3" maxlength="60"')}<p style="font-size:14px;color:var(--cinza);margin-top:8px">A taxa é calculada pela distância. Grátis a partir de ${reais(C.loja.gratis)}.</p>
       ${fora ? '<p class="aviso">Ainda não entregamos nesse bairro. Se preferir, retire no balcão sem taxa.</p><button class="sec cheio" style="margin-top:10px" data-retirar>Quero retirar na loja</button>' : `${campo('rua', 'Rua', 'autocomplete="address-line1" maxlength="100"')}<div class="duplo">${campo('numero', 'Número', 'inputmode="numeric" maxlength="12"')}${campo('complemento', 'Complemento', 'placeholder="Apto, bloco (opcional)" maxlength="60"')}</div>${campo('referencia', 'Ponto de referência', 'placeholder="Opcional" maxlength="100"')}`}
       ${f > 0 ? `<p class="aviso">Faltam ${reais(f)} para o mínimo de entrega. <button class="txt" data-ir="#/sacola">Completar sacola</button></p>` : ''}` : `<p>${esc(C.loja.endereco)}</p><p style="color:var(--cinza)">Avisamos nesta tela quando estiver pronto.</p>`}</div>
     <div class="bloco"><h3>Quem recebe?</h3>${campo('nome', 'Seu nome', 'autocomplete="name" maxlength="60"')}${campo('fone', 'WhatsApp', 'type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(34) 99999-9999"', perfil.fone ? fone(perfil.fone) : '')}</div>
-    <div class="bloco"><h3>Como vai pagar?</h3><div class="pag" role="radiogroup" aria-label="Pagamento">${Object.entries(pg).map(([k, n]) => `<label class="opc"><input type="radio" name="pag" value="${k}"${perfil.pagamento === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>${erroCampo.pagamento ? `<p class="aviso ruim">${esc(erroCampo.pagamento)}</p>` : ''}
-      ${perfil.pagamento === 'dinheiro' ? `<label class="campo${erroCampo.troco ? ' ruim' : ''}">Troco para quanto?<input id="troco" inputmode="decimal" placeholder="Deixe vazio se não precisa" value="${esc(perfil.troco || '')}">${erroCampo.troco ? `<span class="msg">${esc(erroCampo.troco)}</span>` : ''}</label>` : ''}</div>
+    <div class="bloco"><h3>${ent ? 'Pagamento na entrega' : 'Pagamento na retirada'}</h3><p style="margin-bottom:12px;color:var(--cinza)">${ent ? 'Você só paga quando receber.' : 'Você paga no balcão, quando buscar.'}</p><div class="pag" role="radiogroup" aria-label="Pagamento">${Object.entries(pg).map(([k, n]) => `<label class="opc"><input type="radio" name="pag" value="${k}"${perfil.pagamento === k ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>${erroCampo.pagamento ? `<p class="aviso ruim">${esc(erroCampo.pagamento)}</p>` : ''}
+      ${perfil.pagamento === 'dinheiro' ? `<label class="campo${erroCampo.troco ? ' ruim' : ''}">Precisa de troco para quanto?<input id="troco" inputmode="decimal" placeholder="Deixe vazio se não precisa" value="${esc(perfil.troco || '')}">${erroCampo.troco ? `<span class="msg">${esc(erroCampo.troco)}</span>` : ''}</label>` : ''}${perfil.pagamento === 'pix' ? `<p style="margin-top:12px;font-size:14px;color:var(--cinza)">A loja pede o comprovante do Pix. <a href="${linkZap()}" target="_blank" rel="noopener noreferrer">Envie pelo WhatsApp</a>.</p>` : ''}</div>
     ${temAlcool() || cascos() ? `<div class="bloco"><h3>Antes de enviar</h3>${temAlcool() ? `<label class="opc"><input type="checkbox" id="maior"${perfil.maior ? ' checked' : ''}><span>Tenho 18 anos ou mais<small>${ent ? 'O entregador pede' : 'O balcão pede'} um documento</small></span></label>` : ''}${cascos() ? `<label class="opc"><input type="checkbox" id="cascos"${cascosOk ? ' checked' : ''}><span>Tenho ${cascos()} ${cascos() === 1 ? 'casco vazio' : 'cascos vazios'} para trocar</span></label>` : ''}${erroCampo.confirma ? `<p class="aviso ruim">${esc(erroCampo.confirma)}</p>` : ''}</div>` : ''}
     <div class="bloco"><h3>Seu pedido</h3>${sacola.map((i) => `<div class="li"><div><b>${i.q}x ${esc(produtoDe(i.v).nome)}</b><small>${esc([porVar.get(i.v).v.rotulo, i.gelo && (Array.isArray(i.gelo) ? i.gelo.join(', ') : `gelo ${i.gelo}`), i.obs].filter(Boolean).join(' · '))}</small></div><span>${reais(precoDe(i.v) * i.q)}</span></div>`).join('')}<hr style="border:0;border-top:1px solid var(--linha);margin:8px 0 12px"><div id="resumo">${resumoFinal()}</div></div>`,
-  `<div id="erro" role="alert">${erroGeral ? `<p class="aviso ruim" style="margin:0 0 10px">${esc(erroGeral)}</p>` : ''}</div><button class="pri cheio" data-enviar${enviando || !C.loja.aberta || fora || (ent && f > 0) ? ' disabled' : ''}>${textoEnviar(f, ent)}</button>`, 'toda');
+  `<div id="erro" role="alert">${erroGeral ? `<p class="aviso ruim" style="margin:0 0 10px">${esc(erroGeral)}</p>` : ''}</div><button class="pri cheio" data-enviar${enviando || !C.loja.aberta || fora || (ent && f > 0) ? ' disabled' : ''}>${textoEnviar(f, ent)}</button><p class="so-demo">Demonstração: o pedido não vai para a loja de verdade.</p>`, 'toda');
 }
 const textoEnviar = (f, ent) => (enviando ? 'Enviando…' : !C.loja.aberta ? 'A loja pausou os pedidos' : ent && f > 0 ? `Faltam ${reais(f)}` : totalAgora() === null ? 'Enviar pedido' : `Enviar pedido <span>${reais(totalAgora())}</span>`);
 
@@ -317,11 +340,11 @@ function folhaPedido() {
   const texto = p.troca ? 'Um produto acabou. Escolha abaixo como seguir.' : { novo: p.demora ? 'Está demorando mais que o normal. O dono já foi avisado; você também pode chamar a loja.' : 'Ainda falta a loja confirmar. Costuma ser rápido e esta tela muda sozinha.', confirmado: 'A equipe está separando os produtos.', saiu: p.maior18 ? 'Deixe um documento com foto à mão.' : 'Fique de olho na porta.', pronto: C.loja.endereco, concluido: 'Obrigado por pedir com a Tróia.', cancelado: p.motivo }[p.etapa];
   const passos = ['Enviado', 'Confirmado', ent ? 'A caminho' : 'Pronto', ent ? 'Entregue' : 'Retirado'], pos = { novo: 0, confirmado: 1, saiu: 2, pronto: 2, concluido: 3 }[p.etapa];
   const t = p.troca, sai = t && p.itens[t.item];
-  const pg = { dinheiro: 'Dinheiro', pix: 'Pix', credito: 'Crédito', debito: 'Débito' }[p.pagamento];
-  folha(`Pedido ${p.n}`, `<div class="agora${p.etapa === 'concluido' ? ' fim' : p.etapa === 'cancelado' ? ' nao' : ''}" role="status"><h3>${titulo}</h3><p>${esc(texto)}</p>${p.previsao && ['confirmado', 'saiu'].includes(p.etapa) ? `<div class="hora">${hora(p.previsao - 5 * 60_000)} – ${hora(p.previsao + 10 * 60_000)}</div>` : ''}${pos === undefined ? '' : `<ol class="trilha">${passos.map((x, i) => `<li class="${i < pos || (i === pos && i === 0) || p.etapa === 'concluido' ? 'ok' : ''}${(i === pos && i > 0) || (i === 1 && pos === 0) ? ' ja' : ''}">${x}</li>`).join('')}</ol>`}</div>
+  const pg = { dinheiro: 'em dinheiro', pix: 'no Pix', credito: 'no cartão de crédito', debito: 'no cartão de débito' }[p.pagamento], receber = p.total - (p.pago || 0);
+  folha(`Pedido ${p.n}`, `<p class="aviso" style="margin:0 0 12px">Demonstração: este pedido não foi para a loja de verdade.</p><div class="agora${p.etapa === 'concluido' ? ' fim' : p.etapa === 'cancelado' ? ' nao' : ''}" role="status"><h3>${titulo}</h3><p>${esc(texto)}</p>${p.previsao && ['confirmado', 'saiu'].includes(p.etapa) ? `<div class="hora">${hora(p.previsao - 5 * 60_000)} – ${hora(p.previsao + 10 * 60_000)}</div>` : ''}${pos === undefined ? '' : `<ol class="trilha">${passos.map((x, i) => `<li class="${i < pos || (i === pos && i === 0) || p.etapa === 'concluido' ? 'ok' : ''}${(i === pos && i > 0) || (i === 1 && pos === 0) ? ' ja' : ''}">${x}</li>`).join('')}</ol>`}</div>
     ${t ? `<div class="bloco troca"><h3>${esc(sai.nome)} acabou</h3>${t.nova ? `<p>A loja sugere esta troca:</p><div class="par"><div>${arte(produtoDe(sai.v))}${sai.q}x ${esc(sai.nome)}<br>${reais(sai.total)}</div><b>→</b><div>${arte(produtoDe(t.nova.v))}<b>${t.nova.q}x ${esc(t.nova.nome)}</b><br>${esc(t.nova.rotulo)}<br>${reais(t.nova.total)}</div></div><p class="aviso ${t.diferenca > 0 ? '' : 'bom'}">${t.diferenca === 0 ? 'O total não muda.' : `Novo total: <b>${reais(p.total + t.diferenca)}</b> (${t.diferenca > 0 ? '+' : '−'} ${reais(Math.abs(t.diferenca))})`}</p>` : ''}<div class="acoes">${t.nova ? '<button class="pri" data-troca="1">Aceitar a troca</button>' : ''}<button class="${t.nova ? 'sec' : 'pri'}" data-troca="0">${p.itens.length === 1 ? 'Cancelar o pedido' : `Seguir sem esse item (${reais(p.total - sai.total)})`}</button></div></div>` : ''}
-    <div class="bloco">${p.itens.map((l) => `<div class="li"><div><b>${l.q}x ${esc(l.nome)}</b><small>${esc([l.rotulo, l.escolha, l.obs].filter(Boolean).join(' · '))}</small></div><span>${reais(l.total)}</span></div>`).join('')}<hr style="border:0;border-top:1px solid var(--linha);margin:8px 0 12px"><div class="soma"><span>Produtos</span><span>${reais(p.subtotal)}</span><span>${ent ? 'Entrega' : 'Retirada'}</span><span>${p.taxa ? reais(p.taxa) : 'Sem taxa'}</span><b class="t">Total</b><b class="t">${reais(p.total)}</b></div></div>
-    <div class="bloco"><p><b>${pg}</b>${p.troco ? `, troco para ${reais(p.troco)}` : ''}</p>${ent ? `<p style="color:var(--cinza)">${esc(`${p.endereco.rua}, ${p.endereco.numero}${p.endereco.complemento ? `, ${p.endereco.complemento}` : ''} · ${p.endereco.bairro}`)}</p>` : ''}${p.cascos ? `<p class="aviso">Separe ${p.cascos} ${p.cascos === 1 ? 'casco vazio' : 'cascos vazios'} para a troca.</p>` : ''}</div>
+    <div class="bloco">${p.itens.map((l) => `<div class="li"><div><b>${l.q}x ${esc(l.nome)}</b><small>${esc([l.rotulo, l.escolha, l.obs].filter(Boolean).join(' · '))}</small></div><span>${reais(l.total)}</span></div>`).join('')}<hr style="border:0;border-top:1px solid var(--linha);margin:8px 0 12px"><div class="soma"><span>Produtos</span><span>${reais(p.subtotal)}</span><span>${ent ? 'Entrega' : 'Retirada'}</span><span>${!ent ? 'Sem taxa' : p.taxaAberta ? 'Pelo endereço' : 'Grátis'}</span><b class="t">${p.taxaAberta ? 'Total sem a entrega' : 'Total'}</b><b class="t">${reais(p.total)}</b></div></div>
+    <div class="bloco"><p><b>${p.etapa === 'cancelado' ? 'Nada a pagar' : p.pago && receber <= 0 ? 'Já pago por Pix' : p.etapa === 'concluido' ? `Pago ${pg}` : `Pague ${reais(receber)} ${pg} ${ent ? 'na entrega' : 'na retirada'}`}</b>${p.troco ? `, troco para ${reais(p.troco)}` : ''}</p>${ent ? `<p style="color:var(--cinza)">${esc(`${p.endereco.rua}, ${p.endereco.numero}${p.endereco.complemento ? `, ${p.endereco.complemento}` : ''} · ${p.endereco.bairro}`)}</p>` : ''}${p.cascos && !['concluido', 'cancelado'].includes(p.etapa) ? `<p class="aviso">Separe ${p.cascos} ${p.cascos === 1 ? 'casco vazio' : 'cascos vazios'} para a troca.</p>` : ''}</div>
     <div class="acoes"><button class="sec" data-zap>Chamar a loja no WhatsApp</button>${p.etapa === 'novo' ? '<button class="txt" data-cancelar>Cancelar pedido</button>' : ''}${['concluido', 'cancelado'].includes(p.etapa) ? '<button class="pri" data-repetir>Pedir de novo</button>' : ''}</div>`, '', 'toda');
 }
 const acaoPedido = async (corpo, b) => { b.disabled = true; try { pedido = await api(`/api/pedidos/${pedido.token}`, { ...corpo, rev: pedido.rev }); } catch (e) { toast(e instanceof Falha ? e.message : 'Sem conexão. Tente de novo.', 'ruim'); } if (rotaAtual.startsWith('#/pedido/')) folhaPedido(); pintarRodape(); };
@@ -331,7 +354,7 @@ function rota() {
   const h = location.hash || '#/'; rotaAtual = h;
   if (!C) return;
   let m;
-  if ((m = h.match(/^#\/p\/([\w-]+)$/)) && porId.has(m[1])) { if (det?.p.id !== m[1] || $('#camada').hidden) { const p = porId.get(m[1]); det = { p, v: p.vars[0].id, q: 1, tipoGelo: null, sabores: [], obs: '' }; } return folhaProduto(); }
+  if ((m = h.match(/^#\/p\/([\w-]+)$/)) && porId.has(m[1])) { if (det?.p.id !== m[1] || $('#camada').hidden) { const p = porId.get(m[1]); det = { p, v: p.vars.some((x) => x.id === jaEscolhida) ? jaEscolhida : p.vars[0].id, q: 1, tipoGelo: null, sabores: [], obs: '' }; } return folhaProduto(); }
   if (h === '#/categorias') return folhaCategorias();
   if (h === '#/informacoes') return folhaInformacoes();
   if (h === '#/sacola') return folhaSacola();
@@ -354,8 +377,8 @@ document.addEventListener('click', (ev) => {
   else if (d.menos) tirar(Number(d.menos));
   else if (d.chip) { travaChip = Date.now() + 900; marcarChip(d.chip); $(`#s-${d.chip}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   else if (d.secIr) { const s = d.secIr; voltar(); setTimeout(() => { travaChip = Date.now() + 900; marcarChip(s); $(`#s-${s}`)?.scrollIntoView(); }, 60); }
-  else if (d.kit && escolhe(porId.get(d.kit))) ir(`#/p/${d.kit}`);
-  else if (d.kit) { const vs = C.kits.find((k) => k.id === d.kit).vars, ok = vs.filter((v) => !falta.has(produtoDe(v).id)); ok.forEach((v) => por({ v, q: 1 })); toast(ok.length === vs.length ? 'Combo na sacola' : 'Um item do kit está em falta. O resto foi para a sacola.'); }
+  else if (d.ver) verVendido(d.ver);
+  else if (d.kit) { const k = C.kits.find((x) => x.id === d.kit); if (precisaAbrir(produtoDe(k.vars[0]))) verVendido(k.id); else { por({ v: k.vars[0], q: 1 }); toast(`${k.nome} na sacola`); } }
   else if ('repetir' in d) repetir();
   else if (d.ir) ir(d.ir);
   else if ('fechar' in d) voltar();

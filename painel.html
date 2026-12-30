@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedidos · Tróia Bebidas</title><meta name="robots" content="noindex"><meta name="theme-color" content="#0e0f11">
+<link rel="icon" href="./logo.png?v=202612301732"><link rel="stylesheet" href="./painel.css?v=202612301732">
+</head>
+<body>
+<div id="defs"></div>
+<div id="tela">
+  <div class="demo">Demonstração: os pedidos são de mentira e ficam só neste navegador</div>
+  <div id="caiu" role="alert" hidden><b>Sem conexão.</b> Pedidos novos podem não aparecer. Tentando voltar…</div>
+  <header class="topo">
+    <img src="./logo.png?v=202612301732" alt="" width="46" height="46">
+    <div class="tt"><h1>Pedidos</h1><p id="resumo">Tróia Bebidas</p></div>
+    <div id="acoes">
+    <button class="b2" id="instalar2" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/></svg><span>Instalar o app</span></button><ol id="passos2" hidden></ol>
+    <button class="b2" id="exemplo" hidden title="Simular pedido"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Simular pedido</span></button>
+    <a class="b2" id="vercardapio" href="./" target="_blank" rel="noopener" title="Ver cardápio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg><span>Ver cardápio</span></a>
+    <button class="b2" id="som" aria-pressed="true" title="Som ligado"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg><span>Som ligado</span></button>
+    <button class="b2" id="imprime" aria-pressed="false" title="Impressão automática desligada"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3M7 14h10v6H7z"/></svg><span>Impressão desligada</span></button>
+    <button class="b2" id="avisos" hidden aria-pressed="false" title="Avisos no celular"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4"/></svg><span>Ativar avisos</span></button>
+    <button class="b2" id="produtos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/></svg><span>Produtos em falta</span></button>
+    <button class="b2" id="sair" title="Sair"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg><span>Sair</span></button>
+    </div>
+    <button id="aberta" class="b2" aria-pressed="true"></button>
+    <button id="mais" aria-label="Mais opções" aria-expanded="false" aria-controls="acoes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="numeros"></div>
+  <nav id="abas" aria-label="Etapas"></nav>
+  <main id="quadro"></main>
+</div>
+<div id="camada" hidden></div>
+<div id="inicio" hidden><form class="caixa"><img src="./logo.png?v=202612301732" alt="" width="72" height="72"><h2>Entrar no painel</h2><p id="ola">Ao entrar, você ouve o som que toca quando chega pedido.</p>
+<div id="campos"><label>Usuário<input id="usuario" maxlength="60" required autocomplete="username" autocapitalize="none" spellcheck="false"></label><label>Senha<input id="senha" type="password" maxlength="200" required autocomplete="current-password"></label></div>
+<p class="av r" id="errologin" role="alert" hidden></p><button class="b1">Entrar</button><button type="button" class="leve" id="outro" hidden>Entrar com outro usuário</button><button type="button" class="leve" id="instalar" hidden>Instalar no aparelho</button><ol id="passos" hidden></ol></form></div>
+<div id="papel" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="./painel.js?v=202612301732"></script>
+</body>
+</html>
